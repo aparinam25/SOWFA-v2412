@@ -167,7 +167,7 @@ uniformDimensionedVectorField g
 
 // Read the value of TRef in the transportProperties file.
 singlePhaseTransportModel laminarTransport(U, phi);
-dimensionedScalar TRef(laminarTransport.lookup("TRef"));
+dimensionedScalar TRef("TRef", dimTemperature, laminarTransport);
 
 
 // Use Tref and the T field to compute rhok, which is needed
@@ -188,7 +188,7 @@ volScalarField rhok
 // Get access to the input dictionary.
 const word dictName("setFieldsABLDict");
 #include "setSystemMeshDictionaryIO.H"
-Info << "Reading " << dictPath << endl;
+Info<< "Reading " << dictIO.objectRelPath() << endl;
 IOdictionary dict(dictIO);
 /*
 IOdictionary dict

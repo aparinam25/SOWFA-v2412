@@ -1,0 +1,6 @@
+#!/bin/sh
+# SOWFA-v2412: compatibility wrapper.
+# SOWFA-6 shipped a patched renumberMesh that also renumbers the refineHexMesh
+# data (cellLevel/pointLevel, ESI issue #1241). OpenFOAM v2412's renumberMesh
+# already does this (hexRef8Data::updateMesh), so we simply forward to it.
+exec renumberMesh "$@"
