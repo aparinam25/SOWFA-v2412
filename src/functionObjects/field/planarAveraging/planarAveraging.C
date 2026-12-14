@@ -174,7 +174,7 @@ void Foam::planarAveraging::openFiles()
 
             OFstream& fout = *fPtr;
 
-            filePtrs_.insert(fieldName, fPtr);
+            filePtrs_.set(fieldName, fPtr);
 
             fout << "Heights (m) ";
             forAllPlanes(zPlanes_,planeI)

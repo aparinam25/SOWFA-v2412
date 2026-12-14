@@ -540,7 +540,7 @@ bool Foam::functionObjects::geometricBlendingFactor::write()
 
     if (Pstream::master())
     {
-        writeTime(file());
+        writeCurrentTime(file());
         file()
             << tab << nCellsScheme1
             << tab << nCellsScheme2

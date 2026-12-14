@@ -74,7 +74,7 @@ Foam::functionObjects::scanningLidar::scanningLidar
     tElapsed(0.0),
     tCarryOver(0.0),
     rndGen(123456),
-    outputFile(NULL)
+    outputFile(nullptr)
 {
     // Read the dictionary.
     read(dict);
@@ -145,10 +145,10 @@ bool Foam::functionObjects::scanningLidar::read(const dictionary& dict)
            beamAngleElevation.append(beamAngle[i][2]);
         }
 
-        beamRotationAxis = dict.lookup("beamRotationAxis");
+        beamRotationAxis = dict.get<vector>("beamRotationAxis");
         beamRotationAxis /= mag(beamRotationAxis);
 
-        beamElevationAxis = dict.lookup("beamElevationAxis");
+        beamElevationAxis = dict.get<vector>("beamElevationAxis");
         beamElevationAxis /= mag(beamElevationAxis);
 
         perturb = dict.lookupOrDefault<scalar>("perturb", 1E-4);

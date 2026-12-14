@@ -75,7 +75,7 @@ Foam::functionObjects::spinnerLidar::spinnerLidar
     tElapsed(0.0),
     tCarryOver(0.0),
     rndGen(123456),
-    outputFile(NULL),
+    outputFile(nullptr),
     meshPoints(mesh_.points())
 {
     // Read the dictionary.
@@ -223,10 +223,10 @@ bool Foam::functionObjects::spinnerLidar::read(const dictionary& dict)
            beamAngleElevation.append(beamAngle[i][2]);
         }
 
-        beamRotationAxis = dict.lookup("beamRotationAxis");
+        beamRotationAxis = dict.get<vector>("beamRotationAxis");
         beamRotationAxis /= mag(beamRotationAxis);
 
-        beamElevationAxis = dict.lookup("beamElevationAxis");
+        beamElevationAxis = dict.get<vector>("beamElevationAxis");
         beamElevationAxis /= mag(beamElevationAxis);
 
         beamElevationAxisOriginal = beamElevationAxis;

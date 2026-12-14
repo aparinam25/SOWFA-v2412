@@ -55,7 +55,7 @@ Foam::functionObjects::temporalAveragingItem::temporalAveragingItem(Istream& is)
     entry.lookup("prime2Mean") >> prime2Mean_;
     entry.lookup("primeUPrimeMean") >> primeUPrimeMean_;
     averageName_ = entry.lookupOrDefault<word>("averageName","");
-    base_ = baseTypeNames_[entry.lookup("base")];
+    base_ = baseTypeNames_.get("base", entry);
     window_ = entry.lookupOrDefault<scalar>("window", -1.0);
     windowName_ = entry.lookupOrDefault<word>("windowName", "");
 
@@ -92,7 +92,7 @@ Foam::Istream& Foam::functionObjects::operator>>
     entry.lookup("prime2Mean") >> faItem.prime2Mean_;
     entry.lookup("primeUPrimeMean") >> faItem.primeUPrimeMean_;
     faItem.averageName_ = entry.lookupOrDefault<word>("averageName","");
-    faItem.base_ = faItem.baseTypeNames_[entry.lookup("base")];
+    faItem.base_ = faItem.baseTypeNames_.get("base", entry);
     faItem.window_ = entry.lookupOrDefault<scalar>("window", -1.0);
     faItem.windowName_ = entry.lookupOrDefault<word>("windowName", "");
 

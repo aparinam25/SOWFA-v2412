@@ -42,18 +42,15 @@ const Foam::word Foam::functionObjects::temporalAveragingItem::EXT_PRIMEUPRIMEME
     "PrimeUPrimeMean"
 );
 
-template<>
-const char* Foam::NamedEnum
+const Foam::Enum
 <
-    Foam::functionObjects::temporalAveragingItem::baseType,
-    2
->::names[] = { "iteration", "time"};
-
-const Foam::NamedEnum
-<
-    Foam::functionObjects::temporalAveragingItem::baseType,
-    2
-> Foam::functionObjects::temporalAveragingItem::baseTypeNames_;
+    Foam::functionObjects::temporalAveragingItem::baseType
+>
+Foam::functionObjects::temporalAveragingItem::baseTypeNames_
+({
+    { baseType::iter, "iteration" },
+    { baseType::time, "time" },
+});
 
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //

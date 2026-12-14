@@ -33,8 +33,8 @@ void Foam::planarAveraging::createPlanarDevFields()
 {
     //Get names of fields of type GeoField which are requested and are defined as IO object
     wordList names = mesh_.thisDb().names<GeoField>();
-    labelList nameIDs = findStrings(fieldSelection_, names);
-    wordHashSet fieldNames = wordList(names, nameIDs);
+    labelList nameIDs(wordRes(fieldSelection_).matching(names));
+    wordHashSet fieldNames(wordList(names, nameIDs));
 
     forAllConstIter(wordHashSet, fieldNames, iter)
     {
@@ -70,8 +70,8 @@ void Foam::planarAveraging::updatePlanarDevFields()
 
     //Get names of fields of type GeoField which are requested and are defined as IO object
     wordList names = mesh_.thisDb().names<volFieldType>();
-    labelList nameIDs = findStrings(fieldSelection_, names);
-    wordHashSet fieldNames = wordList(names, nameIDs);
+    labelList nameIDs(wordRes(fieldSelection_).matching(names));
+    wordHashSet fieldNames(wordList(names, nameIDs));
 
     forAllConstIter(wordHashSet, fieldNames, iter)
     {
@@ -136,7 +136,7 @@ void Foam::planarAveraging::sampleAndWrite(const IOobjectList& objects)
         names = mesh_.thisDb().names<GeoField>();
     }
 
-    labelList nameIDs(findStrings(fieldSelection_, names));
+    labelList nameIDs(wordRes(fieldSelection_).matching(names));
 
     wordHashSet fieldNames(wordList(names, nameIDs));
 
