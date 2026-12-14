@@ -53,7 +53,7 @@ turbine0
     tipRootLossCorr
     {
          tipRootLossCorrField        "velocity";
-         tipRootLossCorrType         "none";
+         tipRootLossCorrType         "Glauert";
     }
     rotationDir                      "cw";
     Azimuth                          0.0;

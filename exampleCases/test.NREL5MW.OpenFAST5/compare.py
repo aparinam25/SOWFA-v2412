@@ -15,6 +15,6 @@ for c in ['RtAeroFxh', 'RtAeroPwr']:
     b = [x[hs.index(c)] for x in s if x[0] >= 40]
     A, B = sum(a) / len(a), sum(b) / len(b)
     print(f"{c:10s} {A:14.4g} {B:12.4g}   {100 * (B - A) / A:+.1f}%")
-print("\nNote: the default mesh is deliberately coarse (dx = D/7, eps = 36 m) so it")
-print("runs in ~1 min; coarse actuator lines over-predict loads. Halving dx and eps")
-print("moves the result toward the BEM reference (see README-v2412.md).")
+print("\nExpected with this deliberately coarse mesh (dx = D/7, eps = 36 m, Glauert):")
+print("  thrust ~ +17 %, power ~ +47 % vs BEM. Coarse actuator lines over-predict loads;")
+print("  refinement moves them toward BEM (see README-v2412.md, section 4).")

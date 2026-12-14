@@ -153,7 +153,24 @@ consistency checks, **not** a production-resolution validation):
 | NREL 5 MW, OpenFAST 5 coupled actuator line (D/7, ε = 36 m) | runs; momentum balance: force projected into CFD = 98 % of OpenFAST thrust (rest = Gaussian truncation); thrust tilt component matches 5° shaft tilt |
 | Same, vs standalone OpenFAST BEM | see `exampleCases/test.NREL5MW.OpenFAST5`; coarse ALM over-predicts loads, converging toward BEM with refinement (numbers below) |
 
-GRID_STUDY_TABLE
+NREL 5 MW, uniform 8 m/s, rigid rotor 9.16 rpm (TSR 7.6), mean over the
+converged part of the run. Reference = standalone OpenFAST 5.0.0 (BEM with
+Prandtl tip/hub loss): thrust 383 kN, aero power 1.88 MW (Cp 0.487, Ct 0.79),
+matching published NREL 5 MW values.
+
+| SOWFA actuator line + OpenFAST | Thrust | Power |
+|---|---|---|
+| dx = 18 m (D/7), eps = 36 m, no tip correction | +22 % | +59 % |
+| dx = 18 m (D/7), eps = 36 m, Glauert tip correction (example default) | +17 % | +47 % |
+| dx = 9 m (D/14), eps = 18 m, no tip correction, 2 MPI ranks | +17 % | +45 % |
+
+The loads move toward the BEM reference with both refinement and the tip
+correction, as expected for actuator lines whose Gaussian width eps is much
+larger than the chord (here eps/c ~ 5-10; see Martinez-Tossas, Churchfield &
+Meneveau 2017 for eps ~ 0.25 c). The coupling itself is verified by the
+momentum balance above. Production runs need finer grids (dx <= D/30 near the
+rotor) and should be compared against your own SOWFA-6 / reference results
+before use.
 
 Not yet tested here: terrain cases, WRF/mesoscale forcing, hurricane source,
 lidar function objects at run time, `turbineModelsStandard` at run time,
