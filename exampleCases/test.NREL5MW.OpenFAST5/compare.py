@@ -7,7 +7,7 @@ def load(f):
     h = L[i].split()
     return h, [list(map(float, l.split())) for l in L[i + 2:] if l.strip()]
 
-hr, r = load('reference/5MW.out')
+hr, r = load('reference/NREL5MW_ref.out')
 hs, s = load('case/openfast/NREL5MW.0.out')
 print(f"{'':10s} {'OpenFAST BEM':>14s} {'SOWFA ALM':>12s}   diff")
 for c in ['RtAeroFxh', 'RtAeroPwr']:

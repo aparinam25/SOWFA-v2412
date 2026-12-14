@@ -55,7 +55,7 @@ Built:
 ## 2. Quick test
 
 ```bash
-cd exampleCases/test.NREL5MW.OpenFAST5 && ./Allrun     # ~2 min, serial
+cd exampleCases/test.NREL5MW.OpenFAST5 && ./Allrun     # ~2 min, serial (run as a normal user, not root)
 ```
 
 Runs the NREL 5 MW turbine (rigid, 9.16 rpm, uniform 8 m/s) once as

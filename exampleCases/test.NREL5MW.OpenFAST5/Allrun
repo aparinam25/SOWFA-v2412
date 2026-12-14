@@ -6,8 +6,8 @@
 # Needs: OpenFOAM v2412 + sowfa-env.sh sourced.  Serial, ~2 min.
 cd "${0%/*}" || exit 1
 set -e
-echo "== OpenFAST reference";  (cd reference && openfast 5MW.fst > log.openfast 2>&1)
-echo "== SOWFA mesh";          (cd case && blockMesh > log.blockMesh 2>&1)
+echo "== OpenFAST reference";  (cd reference && openfast NREL5MW_ref.fst > log.openfast 2>&1)
+echo "== SOWFA mesh";          (cd case && rm -rf 0 && cp -r 0.orig 0 && blockMesh > log.blockMesh 2>&1)
 echo "== SOWFA + OpenFAST (60 s physical time)"
 (cd case && superDeliciousVanilla > log.superDeliciousVanilla 2>&1)
 echo "== Compare";             python3 compare.py
