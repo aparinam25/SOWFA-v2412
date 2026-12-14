@@ -360,7 +360,7 @@ horizontalAxisWindTurbinesALMAdvanced::horizontalAxisWindTurbinesALMAdvanced
         TowerHt.append(scalar(readScalar(turbineProperties.lookup("TowerHt"))));
         Twr2Shft.append(scalar(readScalar(turbineProperties.lookup("Twr2Shft"))));
         ShftTilt.append(scalar(readScalar(turbineProperties.lookup("ShftTilt"))));
-        PreCone.append(turbineProperties.lookup("PreCone"));
+        PreCone.append(turbineProperties.get<decltype(PreCone)::value_type>("PreCone"));
         GBRatio.append(scalar(readScalar(turbineProperties.lookup("GBRatio"))));
         GBEfficiency.append(scalar(readScalar(turbineProperties.lookup("GBEfficiency"))));
         GenEfficiency.append(scalar(readScalar(turbineProperties.lookup("GenEfficiency"))));
@@ -397,7 +397,7 @@ horizontalAxisWindTurbinesALMAdvanced::horizontalAxisWindTurbinesALMAdvanced
         }
         else if (GenTorqueControllerType[i] == "speedTorqueTable")
         {
-            SpeedTorqueTable.append(turbineProperties.subDict("GenTorqueControllerParams").lookup("SpeedTorqueTable"));
+            SpeedTorqueTable.append(turbineProperties.subDict("GenTorqueControllerParams").get<decltype(SpeedTorqueTable)::value_type>("SpeedTorqueTable"));
             DynamicList<scalar> speedInt;
             DynamicList<scalar> torqueInt;
  
@@ -440,7 +440,7 @@ horizontalAxisWindTurbinesALMAdvanced::horizontalAxisWindTurbinesALMAdvanced
         }
         else if (NacYawControllerType[i] == "timeYawTable")
         {
-            TimeYawTable.append(turbineProperties.subDict("NacYawControllerParams").lookup("TimeYawTable"));
+            TimeYawTable.append(turbineProperties.subDict("NacYawControllerParams").get<decltype(TimeYawTable)::value_type>("TimeYawTable"));
             DynamicList<scalar> timeInt;
             DynamicList<scalar> yawInt;
             forAll(TimeYawTable[i],j)
@@ -458,11 +458,11 @@ horizontalAxisWindTurbinesALMAdvanced::horizontalAxisWindTurbinesALMAdvanced
 
 
 
-        AirfoilType.append(turbineProperties.lookup("Airfoils"));
+        AirfoilType.append(turbineProperties.get<decltype(AirfoilType)::value_type>("Airfoils"));
 
 
 
-        BladeData.append(turbineProperties.lookup("BladeData"));
+        BladeData.append(turbineProperties.get<decltype(BladeData)::value_type>("BladeData"));
         {
            DynamicList<scalar> station;
            DynamicList<scalar> chord;
@@ -498,7 +498,7 @@ horizontalAxisWindTurbinesALMAdvanced::horizontalAxisWindTurbinesALMAdvanced
 
 
 
-        TowerData.append(turbineProperties.lookup("TowerData"));
+        TowerData.append(turbineProperties.get<decltype(TowerData)::value_type>("TowerData"));
         {
            DynamicList<scalar> height;
            DynamicList<scalar> chord;
@@ -614,7 +614,7 @@ horizontalAxisWindTurbinesALMAdvanced::horizontalAxisWindTurbinesALMAdvanced
         );
 
         // Read in the data.
-        airfoilData.append(airfoilProperties.lookup("airfoilData"));
+        airfoilData.append(airfoilProperties.get<decltype(airfoilData)::value_type>("airfoilData"));
 
         DynamicList<scalar> alphaInt;
         DynamicList<scalar> ClInt;

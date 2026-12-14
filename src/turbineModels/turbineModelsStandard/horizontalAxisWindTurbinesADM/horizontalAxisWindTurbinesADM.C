@@ -273,7 +273,7 @@ horizontalAxisWindTurbinesADM::horizontalAxisWindTurbinesADM
         }
         else if (GenTorqueControllerType[i] == "speedTorqueTable")
         {
-            SpeedTorqueTable.append(turbineProperties.subDict("GenTorqueControllerParams").lookup("SpeedTorqueTable"));
+            SpeedTorqueTable.append(turbineProperties.subDict("GenTorqueControllerParams").get<decltype(SpeedTorqueTable)::value_type>("SpeedTorqueTable"));
             DynamicList<scalar> speedInt;
             DynamicList<scalar> torqueInt;
  
@@ -321,9 +321,9 @@ horizontalAxisWindTurbinesADM::horizontalAxisWindTurbinesADM
 
 
 
-        AirfoilType.append(turbineProperties.lookup("Airfoils"));
+        AirfoilType.append(turbineProperties.get<decltype(AirfoilType)::value_type>("Airfoils"));
 
-        BladeData.append(turbineProperties.lookup("BladeData"));
+        BladeData.append(turbineProperties.get<decltype(BladeData)::value_type>("BladeData"));
 
         DynamicList<scalar> station;
         DynamicList<scalar> chord;
@@ -420,7 +420,7 @@ horizontalAxisWindTurbinesADM::horizontalAxisWindTurbinesADM
         );
 
         // Read in the data.
-        airfoilData.append(airfoilProperties.lookup("airfoilData"));
+        airfoilData.append(airfoilProperties.get<decltype(airfoilData)::value_type>("airfoilData"));
 
         DynamicList<scalar> alphaInt;
         DynamicList<scalar> ClInt;
