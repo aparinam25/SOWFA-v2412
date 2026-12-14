@@ -155,7 +155,7 @@ void SchumannGrotzbachFvPatchField::evaluate
 //  const singlePhaseTransportModel& laminarTransport = db().lookupObject<singlePhaseTransportModel>("transportProperties");
 //  const dimensionedScalar& TRefDim = laminarTransport.lookup("TRef");
     const dictionary& transportProperties = db().lookupObject<dictionary>("transportProperties");
-    dimensionedScalar TRefDim = transportProperties.lookup("TRef");
+    dimensionedScalar TRefDim("TRef", dimTemperature, transportProperties);
     scalar TRef = TRefDim.value();
   //scalar TRef = readScalar(transportProperties.lookup("TRef"));
   //Info << "TRef = " << TRef << endl;

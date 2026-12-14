@@ -5,6 +5,8 @@
     \\  /    A nd           | Copyright (C) 2011-2018 OpenFOAM Foundation
      \\/     M anipulation  |
 -------------------------------------------------------------------------------
+    Modified for OpenFOAM v2412 (ESI) by the SOWFA-v2412 port, 2026
+-------------------------------------------------------------------------------
 License
     This file is part of OpenFOAM.
 
@@ -21,83 +23,49 @@ License
     You should have received a copy of the GNU General Public License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
+
 Class
     Foam::timeVaryingMappedInletOutletFvPatchField
 
 Description
-    This boundary condition is like inletOutlet in which if the flow is
-    outflow, it is set to zero gradient; if the flow is inflow, the value is
-    set.  Rather than set it to a single value as with inletOutlet, the value
-    is set as timeVaryingMappedFixedValue would set the value using a saved
-    time history of spatially varying data.  This is of use in atmospheric
-    simulations in which some boundaries may have inflow and outflow faces, and
-    the inflow comes from pre-generated, saved turbulent flow.
+    Mixed inflow/outflow boundary condition for atmospheric LES (SOWFA).
 
-    As with timeVaryingMappedFixedValue, on inflow faces, this boundary
-    condition interpolates the values from a set of supplied points in space
-    and time.  Supplied data should be specified in the
-    constant/boundaryData/\<patch name\>/ directory where::
-      - points             : pointField of locations
-      - \<time\>/\<field\> : field of values at time \<time\>
+    Inflow faces (phi < 0): value is taken from time- and space-interpolated
+    boundary data, exactly as timeVaryingMappedFixedValue does.
+    Outflow faces (phi >= 0): zero gradient.
 
-    Alternatively the names and locations of the points and field files may be
-    specified explicitly via the optional dictionary entries:
-      - dataDir \<optional top-level directory of the points and field data>;
-      - points \<optional path including name of points file relative to
-                 dataDir\>;
-      - sample \<optional name of the sub-directory in the time directories
-                containing the fields\>;
-    This is particularly useful when mapping data from another case for which
-    the \c sample \c functionObject is used to obtain the patch field data for
-    mapping.
-
-    The default mode of operation (mapMethod planarInterpolation) is to project
-    the points onto a plane (constructed from the first three points) and
-    construct a 2D triangulation and finds for the face centres the triangle it
-    is in and the weights to the 3 vertices.
-
-    The optional mapMethod nearest will avoid all projection and triangulation
-    and just use the value at the nearest vertex.
-
-    Inflow values are interpolated linearly between times.
+    OpenFOAM v2412 port: the space/time mapping is delegated to ESI's
+    PatchFunction1Types::MappedFile, so all of its options are supported
+    (setAverage, offset, perturb, mapMethod, fieldTable, dataDir, points,
+    sample, sampleFormat, readOptions, ...).  Data files are read with
+    rawIOField: a FoamFile header (ascii or binary) is honoured; headerless
+    files are read as ascii.
 
 Usage
     \table
-        Property     | Description                | Required    | Default value
-        setAverage   | Switch to activate setting of average value | no | false
-        perturb      | Perturb points for regular geometries | no | 1e-5
-        fieldTable   | Alternative field name to sample | no| this field name
-        mapMethod    | Type of mapping            | no | planarInterpolation
-        offset       | Offset to mapped values    | no | Zero
-        dataDir      | Top-level directory of the points and field data \\
-                         | no | constant/boundaryData/\<patch name\>
-        points       | Path including name of points file relative to dataDir \\
-                         | no | points
-        sample       | Name of the sub-directory in the time directories \\
-                         containing the fields | no | ""
+        Property     | Description                        | Required | Default
+        phi          | Flux field name                    | no  | phi
+        fixesValue   | Treat patch as fixed for adjustPhi /
+                       pressure reference                 | no  | false
+        setAverage   | Keep the mapped average           | no  | false
+        offset       | PatchFunction1 offset             | no  | Zero
+        mapMethod    | planar / nearest                  | no  | planar
+        dataDir      | Top-level data directory          | no  | constant/boundaryData/<patch>
+        points       | Points file relative to dataDir   | no  | points
+        sample       | Sub-directory in time directories | no  | ""
+        fieldTable   | Name of field file                | no  | field name
     \endtable
 
     \verbatim
     <patch name>
     {
         type            timeVaryingMappedInletOutlet;
+        value           uniform (10 0 0);   // optional
     }
     \endverbatim
 
-    \verbatim
-    <patch name>
-    {
-        type            timeVaryingMappedInletOutlet;
-        dataDir         "../<source case name>/postProcessing/sample";
-        points          "0/<sample name>/faceCentres";
-        sample          <sample name>;
-    }
-    \endverbatim
-
-See also
-    Foam::fixedValueFvPatchField
-    Foam::inletOutletFvPatchField
-    Foam::Function1Types
+    The legacy SOWFA-6 key "format" is accepted and ignored (the format is
+    detected from the file header).
 
 SourceFiles
     timeVaryingMappedInletOutletFvPatchField.C
@@ -108,11 +76,8 @@ SourceFiles
 #define timeVaryingMappedInletOutletFvPatchField_H
 
 #include "mixedFvPatchFields.H"
-#include "surfaceFields.H" // to properly call lookupPatchField
-#include "FixedList.H"
-#include "instantList.H"
-#include "pointToPointPlanarInterpolation.H"
-#include "Function1.H"
+#include "surfaceFields.H"
+#include "MappedFile.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -128,79 +93,25 @@ class timeVaryingMappedInletOutletFvPatchField
 :
     public mixedFvPatchField<Type>
 {
-
-protected:
-
-    // Protected data
+    // Private Data
 
         //- Name of flux field
         word phiName_;
 
-    // Private data
+        //- Does this boundary fix values (for adjustPhi / pressure reference)
+        bool fixesValue_;
 
-        //- Name of the field data table, defaults to the name of the field
-        word fieldTableName_;
+        //- Time/space mapped inflow data
+        autoPtr<PatchFunction1Types::MappedFile<Type>> mappedValue_;
 
-        //- Optional name of the data directory,
-        //  defaults to "constant/boundaryData/<patch name>"
-        fileName dataDir_;
 
-        //- Optional name of the points file, defaults to "points"
-        fileName pointsName_;
+    // Private Member Functions
 
-        //- Optional name of the sample sub-directory from which the field are
-        //  read, defaults to ""
-        fileName sampleName_;
-
-        //- Optional format of points and data files, defaults to "ascii"
-        word format_;
-
-        //- If true adjust the mapped field to maintain average value
-        Switch setAverage_;
-
-        //- Does this boundary fix values so that they cannot be adjusted by adjustPhi
-        Switch fixesValue_;
-
-        //- Fraction of perturbation (fraction of bounding box) to add
-        scalar perturb_;
-
-        //- Interpolation scheme to use
-        word mapMethod_;
-
-        //- 2D interpolation (for 'planarInterpolation' mapMethod)
-        autoPtr<pointToPointPlanarInterpolation> mapperPtr_;
-
-        //- List of boundaryData time directories
-        instantList sampleTimes_;
-
-        //- Current starting index in sampleTimes
-        label startSampleTime_;
-
-        //- Interpolated values from startSampleTime
-        Field<Type> startSampledValues_;
-
-        //- If setAverage: starting average value
-        Type startAverage_;
-
-        //- Current end index in sampleTimes
-        label endSampleTime_;
-
-        //- Interpolated values from endSampleTime
-        Field<Type> endSampledValues_;
-
-        //- If setAverage: end average value
-        Type endAverage_;
-
-        //- Time varying offset values to interpolated data
-        // Note: Valid Function1 types are:
-        // ( constant csvFile one polynomial scale sine square table tableFile uniform zero )
-        autoPtr<Function1<Type>> offset_;
-
-        //- Helper function to find the field files
-        fileName findFieldFile(const word& timeName) const;
-
-        //- Find boundary data in between current time and interpolate
-        void checkTable();
+        //- Clone the mapped-file function onto this patch
+        autoPtr<PatchFunction1Types::MappedFile<Type>> cloneMapped
+        (
+            const timeVaryingMappedInletOutletFvPatchField<Type>& ptf
+        ) const;
 
 
 public:
@@ -226,8 +137,7 @@ public:
             const dictionary&
         );
 
-        //- Construct by mapping given timeVaryingMappedInletOutletFvPatchField
-        //  onto a new patch
+        //- Construct by mapping onto a new patch
         timeVaryingMappedInletOutletFvPatchField
         (
             const timeVaryingMappedInletOutletFvPatchField<Type>&,
@@ -236,109 +146,79 @@ public:
             const fvPatchFieldMapper&
         );
 
-        //- Construct as copy
+        //- Copy construct
         timeVaryingMappedInletOutletFvPatchField
         (
             const timeVaryingMappedInletOutletFvPatchField<Type>&
         );
 
-        //- Construct and return a clone
-        virtual tmp<fvPatchField<Type>> clone() const
-        {
-            return tmp<fvPatchField<Type>>
-            (
-                new timeVaryingMappedInletOutletFvPatchField<Type>(*this)
-            );
-        }
-
-        //- Construct as copy setting internal field reference
+        //- Copy construct setting internal field reference
         timeVaryingMappedInletOutletFvPatchField
         (
             const timeVaryingMappedInletOutletFvPatchField<Type>&,
             const DimensionedField<Type, volMesh>&
         );
 
-        //- Construct and return a clone setting internal field reference
+        //- Return a clone
+        virtual tmp<fvPatchField<Type>> clone() const
+        {
+            return fvPatchField<Type>::Clone(*this);
+        }
+
+        //- Clone with an internal field reference
         virtual tmp<fvPatchField<Type>> clone
         (
             const DimensionedField<Type, volMesh>& iF
         ) const
         {
-            return tmp<fvPatchField<Type>>
-            (
-                new timeVaryingMappedInletOutletFvPatchField<Type>(*this, iF)
-            );
+            return fvPatchField<Type>::Clone(*this, iF);
         }
 
 
-    // Member functions
+    // Member Functions
 
-        // Access
+        //- True if this patch fixes a value (adjustPhi, pressure reference)
+        virtual bool fixesValue() const
+        {
+            return fixesValue_;
+        }
 
-            //- Return startSampledValues
-            const Field<Type> startSampledValues()
-            {
-                 return startSampledValues_;
-            }
+        //- Set fixesValue (used by superDeliciousVanilla)
+        void setFixesValue(bool b)
+        {
+            fixesValue_ = b;
+        }
 
-            //- Returns true if this patch fixes a value.  This is used for
-            //  setting a reference value for a Poisson solve (pressure),
-            //  and for determining if adjustPhi affects the flux here.
-            virtual bool fixesValue() const
-            {
-                return fixesValue_;
-            }
+        //- Inflow/outflow switch from the sign of phi
+        void updateInletOutlet();
 
-
-        // Setters
-
-            void setFixesValue(bool b)
-            {
-                fixesValue_ = b;
-            }
+        //- Update refValue from the mapped boundary data
+        void updateFixedValue();
 
 
-        // Mapping functions
+        // Mapping
 
-            //- Map (and resize as needed) from self given a mapping object
-            virtual void autoMap
-            (
-                const fvPatchFieldMapper&
-            );
+            virtual void autoMap(const fvPatchFieldMapper&);
 
-            //- Reverse map the given fvPatchField onto this fvPatchField
-            virtual void rmap
-            (
-                const fvPatchField<Type>&,
-                const labelList&
-            );
+            virtual void rmap(const fvPatchField<Type>&, const labelList&);
 
 
-        // Evaluation functions
+        // Evaluation
 
-            //- Update valueFraction
-            void updateInletOutlet();
-
-            //- Update refValue
-            void updateFixedValue();
-
-            //- Update the coefficients associated with the patch field
             virtual void updateCoeffs();
 
-            //- Evaluate the patch field
-            virtual void evaluate
-            (
-                const Pstream::commsTypes commsType =
-                    Pstream::commsTypes::blocking
-            );
 
         //- Write
         virtual void write(Ostream&) const;
 
 
-    // Member operators
+    // Member Operators
 
+        //- Needed so that bound() updates boundary values (see SOWFA-6 notes)
         virtual void operator=(const fvPatchField<Type>& pvf);
+
+        // Keep the remaining mixed operators visible
+        using mixedFvPatchField<Type>::operator=;
 };
 
 

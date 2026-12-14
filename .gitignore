@@ -120,3 +120,6 @@ dynamicCode
 # In case old version of OpenFOAM's cases
 !constant/polyMesh/blockMeshDict*
 
+platforms/
+lnInclude/
+Make/linux64*

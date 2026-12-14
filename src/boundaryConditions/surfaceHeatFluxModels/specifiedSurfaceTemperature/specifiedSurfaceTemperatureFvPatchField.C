@@ -191,7 +191,7 @@ void specifiedSurfaceTemperatureFvPatchField::evaluate
 //  const singlePhaseTransportModel& laminarTransport = db().lookupObject<singlePhaseTransportModel>("transportProperties");
 //  const dimensionedScalar& TRefDim = laminarTransport.lookup("TRef");
     const dictionary& transportProperties = db().lookupObject<dictionary>("transportProperties");
-    dimensionedScalar TRefDim = transportProperties.lookup("TRef");
+    dimensionedScalar TRefDim("TRef", dimTemperature, transportProperties);
     //scalar TRef = readScalar(transportProperties.lookup("TRef"));
     scalar TRef = TRefDim.value();
 //  Info << "TRef = " << TRef << endl;
