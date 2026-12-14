@@ -34,6 +34,28 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "horizontalAxisWindTurbinesALMOpenFAST.H"
+#include <fenv.h>
+#include <limits>
+
+namespace
+{
+    // OpenFAST (Fortran) deliberately generates IEEE Inf/NaN, e.g. in
+    // NWTC_Init/set_ieee_constants. OpenFOAM traps FP exceptions by default
+    // (FOAM_SIGFPE), so mask traps while inside OpenFAST and restore after.
+    struct openfastFpeGuard
+    {
+        int saved_;
+        openfastFpeGuard() : saved_(fegetexcept())
+        {
+            fedisableexcept(FE_ALL_EXCEPT);
+        }
+        ~openfastFpeGuard()
+        {
+            feclearexcept(FE_ALL_EXCEPT);
+            if (saved_ != -1) feenableexcept(saved_);
+        }
+    };
+}
 #include "interpolateXY.H"
 
 namespace Foam
@@ -186,7 +208,7 @@ horizontalAxisWindTurbinesALMOpenFAST::horizontalAxisWindTurbinesALMOpenFAST
 
 void horizontalAxisWindTurbinesALMOpenFAST::end()
 {
-    FAST->end();
+    { openfastFpeGuard fpeGuard; FAST->end(); }
 
     if (initialisedMPI_)
     {
@@ -224,7 +246,7 @@ void horizontalAxisWindTurbinesALMOpenFAST::initialize()
     sendInput();
 
     // Initialize FAST.
-    FAST->init();
+    { openfastFpeGuard fpeGuard; FAST->init(); }
 
     // OpenFAST >= 4 takes its time step from DT in the .fst file and
     // requires dt_CFD = n*DT. Check it matches nFASTSubSteps.
@@ -306,7 +328,7 @@ void horizontalAxisWindTurbinesALMOpenFAST::initialize()
     {
         if (FAST->isTimeZero())
         {
-            FAST->solution0();
+            { openfastFpeGuard fpeGuard; FAST->solution0(); }
         }
     }
 
@@ -502,9 +524,30 @@ void horizontalAxisWindTurbinesALMOpenFAST::sendInput()
   // OpenFAST >= 4: driver (CFD) time step and frequencies counted in
   // driver steps. SOWFA's checkPointInterval is in FAST steps.
   fi.dtDriver = dt;
+  // "Never" (kept small enough that OpenFAST's freq*nSubsteps can't overflow)
+  const int neverFreq = std::numeric_limits<int>::max()/(nFASTSubSteps[0] + 1);
   fi.restartFreq =
       max(1, int(std::ceil(scalar(checkPointInterval)/nFASTSubSteps[0])));
-  fi.outputFreq = FASToutputFrequency;
+  fi.outputFreq = (FASToutputFrequency > 0 ? FASToutputFrequency : neverFreq);
+
+  // OpenFAST v5 bug: with zero tower actuator points its NetCDF output and
+  // restart files define a length-0 dimension (= a 2nd UNLIMITED dimension)
+  // and the writer segfaults. Disable both in that case.
+  bool anyNoTower = false;
+  forAll(numTowerPoints, iTurb)
+  {
+      if (numTowerPoints[iTurb] <= 0) anyNoTower = true;
+  }
+  if (anyNoTower)
+  {
+      WarningInFunction
+          << "A turbine has numTowerPoints = 0: OpenFAST NetCDF output and "
+          << "checkpoint/restart files are disabled (OpenFAST v5 limitation)."
+          << nl << "    Use numTowerPoints > 0 (and TwrAero True in AeroDyn) "
+          << "if you need them." << endl;
+      fi.outputFreq = neverFreq;
+      fi.restartFreq = neverFreq;
+  }
   fi.tMax = timeSimulationEnd-timeSimulationStart ; 
 //fi.numScInputs = numSuperControllerOutputs ;
 //fi.numScOutputs = numSuperControllerInputs ;
@@ -4031,7 +4074,7 @@ void horizontalAxisWindTurbinesALMOpenFAST::update()
 	  //Pout <<  "nFASTSubSteps[" << p << "] = " << nFASTSubSteps[p] << endl ;
             for (int n = 0; n < nFASTSubSteps[p]; n++)
             {
-                FAST->step();
+                { openfastFpeGuard fpeGuard; FAST->step(); }
             }
         }
 
@@ -4101,7 +4144,7 @@ void horizontalAxisWindTurbinesALMOpenFAST::update()
         {
             for (int n = 0; n < nFASTSubSteps[p]; n++)
             {
-                FAST->step();
+                { openfastFpeGuard fpeGuard; FAST->step(); }
             }
         }
 
