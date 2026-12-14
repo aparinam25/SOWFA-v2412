@@ -8,7 +8,7 @@ def load(f):
     return h, [list(map(float, l.split())) for l in L[i + 2:] if l.strip()]
 
 hr, r = load('reference/NREL5MW_ref.out')
-hs, s = load('case/openfast/NREL5MW.0.out')
+hs, s = load('case/NREL5MW.0.out')
 print(f"{'':10s} {'OpenFAST BEM':>14s} {'SOWFA ALM':>12s}   diff")
 for c in ['RtAeroFxh', 'RtAeroPwr']:
     a = [x[hr.index(c)] for x in r if x[0] >= 40]

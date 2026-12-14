@@ -19,8 +19,8 @@ globalProperties
 turbine0
 {
     turbineType                      "NREL5MWRef";
-    FASTInputFileName                "openfast/NREL5MW.0.fst";
-    FASTRestartFileName              "openfast/NREL5MW.0.chkpt";
+    FASTInputFileName                "NREL5MW.0.fst";
+    FASTRestartFileName              "NREL5MW.0.chkpt";
     nFASTSubSteps                    10;
     includeNacelle                   false;
     includeTower                     false;
