@@ -67,7 +67,7 @@ namespace
         return scalarList(std::move(u));
     }
 
-    label findIndex(const scalarList& sortedVals, const scalar v)
+    label sortedIndex(const scalarList& sortedVals, const scalar v)
     {
         const auto it =
             std::lower_bound(sortedVals.cbegin(), sortedVals.cend(), v);
@@ -139,9 +139,9 @@ void Foam::coordSetWriters::vtkStructuredWriter::writeStructured
     Field<Type> ordered(nx*ny*nz, Zero);
     forAll(pts, i)
     {
-        const label ix = findIndex(ux, px[i]);
-        const label iy = findIndex(uy, py[i]);
-        const label iz = findIndex(uz, pz[i]);
+        const label ix = sortedIndex(ux, px[i]);
+        const label iy = sortedIndex(uy, py[i]);
+        const label iz = sortedIndex(uz, pz[i]);
         ordered[ix + nx*(iy + ny*iz)] = fld[i];
     }
 
