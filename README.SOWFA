@@ -1,3 +1,8 @@
+> **SOWFA-v2412:** this fork is ported to **OpenFOAM v2412 (ESI)** and the
+> **OpenFAST 5 C++ API**. Installation, changes and verification:
+> see [README-v2412.md](README-v2412.md). The text below is NREL's original
+> SOWFA-6 README.
+
 #                            -*- mode: org; -*-
 #
 #+TITLE:     SOWFA README for version 6
