@@ -59,6 +59,7 @@ FoamFile
   {
     #includeFunc Q
     #includeFunc vorticity
+    #include "schemeBlending"
     #include "sampling/planarAveraging"
     #include "sampling/boundaryData"
     #include "sampling/temporalAverages"

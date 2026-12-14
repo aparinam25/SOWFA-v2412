@@ -288,8 +288,14 @@ Foam::functionObjects::geometricBlendingFactor::geometricBlendingFactor
     setResultName(typeName, "");
 
     // Set the name of the summary file written in postProcessing.
+    // ESI: resetName opens the single log file via writeFile (master only);
+    // logFiles::createFiles() must not be called here, and the header is not
+    // written automatically.
     resetName(typeName);
-    createFiles();
+    if (Pstream::master())
+    {
+        writeFileHeader(0);
+    }
 
     // Create an IO object that is the blending field, which is a grid cell
     // face field (because the div scheme interpolates to faces) and store

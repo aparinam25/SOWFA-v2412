@@ -96,11 +96,18 @@ Foam::Istream& Foam::functionObjects::operator>>
     faItem.window_ = entry.lookupOrDefault<scalar>("window", -1.0);
     faItem.windowName_ = entry.lookupOrDefault<word>("windowName", "");
 
-    faItem.meanFieldName_ = faItem.fieldName_ + temporalAveragingItem::EXT_MEAN + "_" + faItem.averageName_;
+    // Only append "_<averageName>" if one is given (otherwise names such as
+    // "UMean_" were produced and could not be sampled as "UMean").
+    const word avgSuffix
+    (
+        faItem.averageName_.empty() ? word::null : word("_" + faItem.averageName_)
+    );
+    faItem.meanFieldName_ =
+        faItem.fieldName_ + temporalAveragingItem::EXT_MEAN + avgSuffix;
     faItem.prime2MeanFieldName_ =
-        faItem.fieldName_ + temporalAveragingItem::EXT_PRIME2MEAN + "_" + faItem.averageName_;
+        faItem.fieldName_ + temporalAveragingItem::EXT_PRIME2MEAN + avgSuffix;
     faItem.primeUPrimeMeanFieldName_ =
-        faItem.fieldName_ + temporalAveragingItem::EXT_PRIMEUPRIMEMEAN + "_" + faItem.averageName_;
+        faItem.fieldName_ + temporalAveragingItem::EXT_PRIMEUPRIMEMEAN + avgSuffix;
 
     if ((faItem.window_ > 0) && (faItem.windowName_ != ""))
     {
