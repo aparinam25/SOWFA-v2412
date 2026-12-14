@@ -116,8 +116,8 @@ int main(int argc, char *argv[])
         {
             // Update the once-per-outer-iteration source terms.
             // - Geostrophic/mesoscale forcing.
-            momentumGeoMesoTerm.update(pimple.finalPimpleIter());
-            temperatureGeoMesoTerm.update(pimple.finalPimpleIter());
+            momentumGeoMesoTerm.update(pimple.finalIter());
+            temperatureGeoMesoTerm.update(pimple.finalIter());
 
             // - Rayleigh damping forcing.
             momentumDampingLayers.update();

@@ -25,8 +25,8 @@
 
     fvOptions.correct(T);
 
-  //if (pimple.finalPimpleIter() && pimple.finalPISOIter())
-    if (pimple.finalPimpleIter())
+  //if (pimple.finalIter() && pimple.finalPISOIter())
+    if (pimple.finalIter())
     {
         Info << "perturbing temperature field..." << endl;
         temperaturePerturbationZones.perturb(T);
