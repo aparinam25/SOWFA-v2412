@@ -426,19 +426,22 @@ void Foam::dampingLayer<Type>::update()
 
 // Function to compare sources from multiple damping layers where they overlap and choose
 // the maximum.  This is done component-wise.
-void Foam::dampingLayer<scalar>::setSource(scalar& sourceIn, scalar& sourceOut)
+template<class Type>
+void Foam::dampingLayer<Type>::setSource(scalar& sourceIn, scalar& sourceOut)
 {
     sourceOut = Foam::mag(sourceIn) > Foam::mag(sourceOut) ? sourceIn : sourceOut;
 }
 
-void Foam::dampingLayer<vector>::setSource(vector& sourceIn, vector& sourceOut)
+template<class Type>
+void Foam::dampingLayer<Type>::setSource(vector& sourceIn, vector& sourceOut)
 {
     sourceOut.x() = Foam::mag(sourceIn.x()) > Foam::mag(sourceOut.x()) ? sourceIn.x() : sourceOut.x();
     sourceOut.y() = Foam::mag(sourceIn.y()) > Foam::mag(sourceOut.y()) ? sourceIn.y() : sourceOut.y();
     sourceOut.z() = Foam::mag(sourceIn.z()) > Foam::mag(sourceOut.z()) ? sourceIn.z() : sourceOut.z();
 }
 
-void Foam::dampingLayer<symmTensor>::setSource(symmTensor& sourceIn, symmTensor& sourceOut)
+template<class Type>
+void Foam::dampingLayer<Type>::setSource(symmTensor& sourceIn, symmTensor& sourceOut)
 {
     sourceOut.xx() = Foam::mag(sourceIn.xx()) > Foam::mag(sourceOut.xx()) ? sourceIn.xx() : sourceOut.xx();
     sourceOut.xy() = Foam::mag(sourceIn.xy()) > Foam::mag(sourceOut.xy()) ? sourceIn.xy() : sourceOut.xy();
@@ -448,7 +451,8 @@ void Foam::dampingLayer<symmTensor>::setSource(symmTensor& sourceIn, symmTensor&
     sourceOut.zz() = Foam::mag(sourceIn.zz()) > Foam::mag(sourceOut.zz()) ? sourceIn.zz() : sourceOut.zz();
 }
 
-void Foam::dampingLayer<tensor>::setSource(tensor& sourceIn, tensor& sourceOut)
+template<class Type>
+void Foam::dampingLayer<Type>::setSource(tensor& sourceIn, tensor& sourceOut)
 {
     sourceOut.xx() = Foam::mag(sourceIn.xx()) > Foam::mag(sourceOut.xx()) ? sourceIn.xx() : sourceOut.xx();
     sourceOut.xy() = Foam::mag(sourceIn.xy()) > Foam::mag(sourceOut.xy()) ? sourceIn.xy() : sourceOut.xy();
