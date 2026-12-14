@@ -1,0 +1,5 @@
+#!/bin/bash
+cd "${0%/*}" || exit 1
+rm -rf case/[1-9]* case/postProcessing case/dynamicCode case/constant/polyMesh case/log.* \
+       case/openfast/*.out case/openfast/*.ech case/openfast/*.sum case/*.nc case/*.csv \
+       reference/*.out reference/*.ech reference/*.sum reference/log.*

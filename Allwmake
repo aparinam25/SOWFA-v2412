@@ -1,63 +1,87 @@
 #!/bin/bash
+#------------------------------------------------------------------------------
+# SOWFA-v2412 : build everything for OpenFOAM v2412 (ESI) + OpenFAST >= 4
+#
+# Usage:
+#   source <OpenFOAM-v2412>/etc/bashrc
+#   source sowfa-env.sh            # sets SOWFA_DIR, OPENFAST_DIR, paths
+#   ./Allwmake                     # parallel make: export WM_NCOMPPROCS=8
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
 
-
-# Custom miscellaneous tools
-wmake src/miscTools
-
-
-# Custom turbulence models
-wmake src/TurbulenceModels/incompressible
-wmake src/TurbulenceModels/turbulenceModels
-
-
-# Custom boundary conditions
-wmake src/boundaryConditions
-
-
-# Standard actuator turbine models
-#wmake src/turbineModels/turbineModelsStandard
-
-
-# OpenFAST-coupled actuator turbine models
-if [ -z ${OPENFAST_DIR+x} ]
-then
-    echo "OPENFAST_DIR is not set and needs to be given. OpenFAST interface needs to be linked."
-else
-    if [ -d ${OPENFAST_DIR} ] 
-    then
-	echo "OPENFAST_DIR is set to '${OPENFAST_DIR}'. Attempting to compile OpenFAST interface."
-        wmake src/turbineModels/turbineModelsOpenFAST
-    else
-	echo "OPENFAST_DIR is set to '${OPENFAST_DIR}'. Directory doesn't exist or I can't access it. Skipping compilation of OpenFAST interface."
-    fi	
+# ---- checks ----------------------------------------------------------------
+if [ -z "$WM_PROJECT_DIR" ]; then
+    echo "ERROR: OpenFOAM environment not loaded (source <OpenFOAM-v2412>/etc/bashrc)"
+    exit 1
+fi
+if [ "$WM_PROJECT_VERSION" != "v2412" ]; then
+    echo "WARNING: this port targets OpenFOAM v2412, found $WM_PROJECT_VERSION"
+fi
+if [ -z "$SOWFA_DIR" ] || [ -z "$SOWFA_LIBBIN" ] || [ -z "$SOWFA_APPBIN" ]; then
+    echo "ERROR: SOWFA environment not loaded (source sowfa-env.sh)"
+    exit 1
+fi
+if [ -z "$OPENFAST_DIR" ] || [ ! -f "$OPENFAST_DIR/lib/libopenfastcpplib.so" ]; then
+    echo "ERROR: OPENFAST_DIR='$OPENFAST_DIR' does not contain lib/libopenfastcpplib.so"
+    echo "       Build OpenFAST with -DBUILD_OPENFAST_CPP_API=ON -DBUILD_SHARED_LIBS=ON"
+    echo "       (see install-openfast.sh) and set OPENFAST_DIR in sowfa-env.sh"
+    exit 1
 fi
 
+mkdir -p "$SOWFA_LIBBIN" "$SOWFA_APPBIN"
 
-# Custom mesh tools.
-wmake src/meshTools
+# ---- build -----------------------------------------------------------------
+LOGDIR="$SOWFA_DIR/log.Allwmake"
+mkdir -p "$LOGDIR"
+failed=()
 
+build()  # build <type> <dir>
+{
+    local type="$1" dir="$2"
+    local log="$LOGDIR/$(echo "$dir" | tr / _).log"
+    printf "  %-55s" "$dir"
+    if wmake $type "$dir" > "$log" 2>&1 && ! grep -q " Error " "$log"; then
+        echo "ok"
+    else
+        echo "FAILED  (see $log)"
+        failed+=("$dir")
+    fi
+}
 
-# ABL forcing objects
-wmake src/ABLForcing
+echo "Building SOWFA-v2412 with $WM_PROJECT $WM_PROJECT_VERSION, OpenFAST in $OPENFAST_DIR"
 
+# Libraries (order matters)
+build libso src/miscTools
+build libso src/TurbulenceModels/turbulenceModels
+build libso src/TurbulenceModels/incompressible
+build libso src/boundaryConditions
+build libso src/meshTools
+build libso src/ABLForcing
+build libso src/sampling
+build libso src/fileFormats
+build libso src/functionObjects/field
+build libso src/functionObjects/utilities
+build libso src/turbineModels/turbineModelsStandard
+build libso src/turbineModels/turbineModelsOpenFAST
 
-# Custom sampling (this includes sampling on an annulus)
-wmake src/sampling
+# Applications
+build "" applications/utilities/setFieldsABL
+build "" applications/utilities/writeCellCenters
+build "" applications/solvers/superDeliciousVanilla
 
+# Script utility (renumberMesh in v2412 already handles refineHexMesh data)
+cp applications/utilities/renumberMeshForRefineHexMesh/renumberMeshForRefineHexMesh \
+   "$SOWFA_APPBIN"/ && chmod +x "$SOWFA_APPBIN"/renumberMeshForRefineHexMesh
 
-# Custom file formats (like structured VTK)
-wmake src/fileFormats
-
-
-# Custom function objects (this includes planar and temporal averaging, and lidar sampling)
-wmake src/functionObjects/field
-wmake src/functionObjects/utilities
-
-
-# Utility to set the initial fields for the ABL solver
-wmake applications/utilities/setFieldsABL
-wmake applications/utilities/writeCellCenters
-
-
-# The atmospheric LES solver for precursors
-wmake applications/solvers/superDeliciousVanilla
+# ---- summary ---------------------------------------------------------------
+echo
+if [ ${#failed[@]} -eq 0 ]; then
+    echo "SOWFA-v2412 build: ALL OK"
+    echo "  libraries : $SOWFA_LIBBIN"
+    echo "  solvers   : $SOWFA_APPBIN"
+else
+    echo "SOWFA-v2412 build: ${#failed[@]} FAILED:"
+    printf '    %s\n' "${failed[@]}"
+    exit 1
+fi
+#------------------------------------------------------------------------------

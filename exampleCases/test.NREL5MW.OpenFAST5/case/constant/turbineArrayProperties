@@ -1,0 +1,65 @@
+FoamFile { version 2.0; format ascii; class dictionary; object turbineArrayProperties; }
+
+globalProperties
+{
+    outputControl              "timeStep";
+    outputInterval             1;
+    dryRun                     false;
+    restart                    false;
+    superControllerOn          false;
+    superControllerLib         "none";
+    numSuperControllerInputs   0;
+    numSuperControllerOutputs  0;
+    timeSimulationStart        0.0;
+    timeSimulationEnd          1000.0;
+    checkPointInterval         100000;
+    FASToutputFrequency        100;
+}
+
+turbine0
+{
+    turbineType                      "NREL5MWRef";
+    FASTInputFileName                "openfast/NREL5MW.0.fst";
+    FASTRestartFileName              "openfast/NREL5MW.0.chkpt";
+    nFASTSubSteps                    10;
+    includeNacelle                   false;
+    includeTower                     false;
+    baseLocation                     (189.0 189.0 0.0);
+    numBladePoints                   40;
+    numNacellePoints                 1;
+    numTowerPoints                   0;
+    bladePointDistType               "uniform";
+    nacellePointDistType             "uniform";
+    towerPointDistType               "uniform";
+    bladeSearchCellMethod            "disk";
+    bladeActuatorPointInterpType     "linear";
+    nacelleActuatorPointInterpType   "linear";
+    towerActuatorPointInterpType     "linear";
+    actuatorUpdateType               "oldPosition";
+    bladeForceProjectionType         "uniformGaussian";
+    nacelleForceProjectionType       "diskGaussian";
+    towerForceProjectionType         "diskGaussian";
+    bladeForceProjectionDirection    "sampledVelocityAligned";
+    includeBladeBodyForceScaling     false;
+    bladeEpsilon                     (36.0 0.0 0.0);
+    nacelleEpsilon                   (36.0 36.0 0.0);
+    towerEpsilon                     (36.0 36.0 0.0);
+    nacelleSampleDistance            10.0;
+    towerSampleDistance              6.0;
+    nacelleLength                    10.0;
+    nacelleFrontalArea               10.0;
+    nacelleCd                        0.0;
+    velocityDragCorrType             "none";
+    tipRootLossCorr
+    {
+         tipRootLossCorrField        "velocity";
+         tipRootLossCorrType         "none";
+    }
+    rotationDir                      "cw";
+    Azimuth                          0.0;
+    RotSpeed                         9.16;
+    TorqueGen                        0.0;
+    Pitch                            0.0;
+    NacYaw                           270.0;
+    fluidDensity                     1.225;
+}

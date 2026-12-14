@@ -1,0 +1,13 @@
+#!/bin/bash
+# NREL 5MW, uniform 8 m/s, rigid rotor at 9.16 rpm:
+#   1) standalone OpenFAST (BEM) reference
+#   2) SOWFA-v2412 actuator line coupled to OpenFAST (ExtInflow)
+#   3) compare rotor thrust/power
+# Needs: OpenFOAM v2412 + sowfa-env.sh sourced.  Serial, ~2 min.
+cd "${0%/*}" || exit 1
+set -e
+echo "== OpenFAST reference";  (cd reference && openfast 5MW.fst > log.openfast 2>&1)
+echo "== SOWFA mesh";          (cd case && blockMesh > log.blockMesh 2>&1)
+echo "== SOWFA + OpenFAST (60 s physical time)"
+(cd case && superDeliciousVanilla > log.superDeliciousVanilla 2>&1)
+echo "== Compare";             python3 compare.py

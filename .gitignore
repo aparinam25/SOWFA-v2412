@@ -123,3 +123,8 @@ dynamicCode
 platforms/
 lnInclude/
 Make/linux64*
+log.Allwmake/
+*.out
+*.ech
+*.sum
+*.chkpt
