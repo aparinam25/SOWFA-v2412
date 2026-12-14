@@ -671,7 +671,7 @@ void Foam::timeVaryingMappedInletOutletFvPatchField<Type>::updateFixedValue()
                 << endl;
         }
 
-        if (mag(averagePsi) < vSmall)
+        if (mag(averagePsi) < VSMALL)
         {
             // Field too small to scale. Offset instead.
             const Type offset = wantedAverage - averagePsi;

@@ -120,7 +120,7 @@ bool Foam::adjustPhiExtended
         }
 
         // Calculate the total flux in the domain, used for normalisation
-        scalar totalFlux = vSmall + sum(mag(phi)).value();
+        scalar totalFlux = VSMALL + sum(mag(phi)).value();
 
         reduce(massIn, sumOp<scalar>());
         reduce(fixedMassOut, sumOp<scalar>());
@@ -133,8 +133,8 @@ bool Foam::adjustPhiExtended
         // balances with the net of fixed in and outflow.
         if
         (
-            magAdjustableMassOut > vSmall
-         && magAdjustableMassOut/totalFlux > small
+            magAdjustableMassOut > VSMALL
+         && magAdjustableMassOut/totalFlux > SMALL
         )
         {
             massCorr = (massIn - fixedMassOut)/adjustableMassOut;
@@ -175,9 +175,9 @@ bool Foam::adjustPhiExtended
             }
         }
 
-        return mag(massIn)/totalFlux < small
-            && mag(fixedMassOut)/totalFlux < small
-            && mag(adjustableMassOut)/totalFlux < small;
+        return mag(massIn)/totalFlux < SMALL
+            && mag(fixedMassOut)/totalFlux < SMALL
+            && mag(adjustableMassOut)/totalFlux < SMALL;
     }
     else
     {

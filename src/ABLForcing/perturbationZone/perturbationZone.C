@@ -578,7 +578,7 @@ void Foam::perturbationZone<Type>::identifyGridCellsAtHeight(int m, scalar h, Li
     // double the bandwidth until grid cells are captured.
 
     // Set the initial bandwidth.
-    scalar bandWidth = great;
+    scalar bandWidth = GREAT;
     forAll(gridCellsInZone, j)
     {
         label jj = gridCellsInZone[j];
@@ -636,7 +636,7 @@ void Foam::perturbationZone<Type>::getVelocityInZone(int m,
     // at height are usually spread across processors.
     scalar totalVol = 0.0;
     velAvg = vector::zero;
-    velMin = great*vector::one;
+    velMin = GREAT*vector::one;
     velMax = vector::zero;
 
     // Processor local quantities
@@ -696,7 +696,7 @@ void Foam::perturbationZone<Type>::getVelocityAtHeight(int m,
     // at height are usually spread across processors.
     scalar totalVol = 0.0;
     velAvg = vector::zero;
-    velMin = great*vector::one;
+    velMin = GREAT*vector::one;
     velMax = vector::zero;
 
     // Processor local quantities
@@ -747,7 +747,7 @@ void Foam::perturbationZone<Type>::getVelocityOverSlabs(int m,
     for (int k = 0; k < dims_[m][2]; k++)
     {
         velAvg.append(vector::zero);
-        velMin.append(great*vector::one);
+        velMin.append(GREAT*vector::one);
         velMax.append(vector::zero);
         for (int j = 0; j < dims_[m][1]; j++)
         {

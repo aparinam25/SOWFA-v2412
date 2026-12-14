@@ -332,7 +332,7 @@ Foam::functionObjects::temporalAveraging::temporalAveraging
     restartOnRestart_(false),
     restartOnOutput_(false),
     periodicRestart_(false),
-    restartPeriod_(great),
+    restartPeriod_(GREAT),
     initialised_(false),
     faItems_(),
     totalIter_(),
