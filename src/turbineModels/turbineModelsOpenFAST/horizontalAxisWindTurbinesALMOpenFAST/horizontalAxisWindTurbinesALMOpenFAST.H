@@ -183,6 +183,15 @@ private:
 
         //- Frequency in time steps to write a FAST restart file.
         int checkPointInterval;
+
+        //- OpenFAST NetCDF output frequency in CFD steps (OpenFAST >= 4)
+        int FASToutputFrequency;
+
+        //- CFD time step OpenFAST was initialised with
+        scalar dtDriver_ = -1;
+
+        //- MPI was initialised by this class (serial run)
+        bool initialisedMPI_ = false;
  
         //- Value to perturb blade locations by to break ties when searching for control processor.
         scalar perturb;

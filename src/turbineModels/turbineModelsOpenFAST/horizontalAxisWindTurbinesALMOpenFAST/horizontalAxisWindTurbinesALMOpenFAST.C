@@ -187,6 +187,17 @@ horizontalAxisWindTurbinesALMOpenFAST::horizontalAxisWindTurbinesALMOpenFAST
 void horizontalAxisWindTurbinesALMOpenFAST::end()
 {
     FAST->end();
+
+    if (initialisedMPI_)
+    {
+        int mpiFinal = 0;
+        MPI_Finalized(&mpiFinal);
+        if (!mpiFinal)
+        {
+            MPI_Finalize();
+        }
+        initialisedMPI_ = false;
+    }
 }
 // * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * * //
 
@@ -197,11 +208,42 @@ void horizontalAxisWindTurbinesALMOpenFAST::initialize()
 
     if (numTurbines > 0)
     {
+    // OpenFAST's C++ API always uses MPI. In a serial OpenFOAM run MPI is
+    // not initialised, so do it here (finalised in end()).
+    {
+        int mpiInit = 0;
+        MPI_Initialized(&mpiInit);
+        if (!mpiInit)
+        {
+            MPI_Init(nullptr, nullptr);
+            initialisedMPI_ = true;
+        }
+    }
+
     // Send inputs to FAST.
     sendInput();
 
     // Initialize FAST.
     FAST->init();
+
+    // OpenFAST >= 4 takes its time step from DT in the .fst file and
+    // requires dt_CFD = n*DT. Check it matches nFASTSubSteps.
+    if ((p < numTurbines) && !FAST->isDryRun())
+    {
+        const scalar dtFAST = FAST->get_timestep();
+        const scalar ratio = dt/dtFAST;
+        if (mag(ratio - nFASTSubSteps[p]) > 1e-6*ratio)
+        {
+            FatalErrorInFunction
+                << "Turbine " << turbineName[p] << ": CFD time step " << dt
+                << " / OpenFAST DT " << dtFAST << " = " << ratio
+                << " but nFASTSubSteps = " << nFASTSubSteps[p] << nl
+                << "    Set DT in " << FASTInputFileName[p]
+                << " to " << dt/nFASTSubSteps[p]
+                << exit(FatalError);
+        }
+    }
+    dtDriver_ = dt;
 
     // Initialize arrays that hold blade, tower, nacelle information.
     initializeArrays();
@@ -353,6 +395,7 @@ void horizontalAxisWindTurbinesALMOpenFAST::readInput()
     timeSimulationStart = readScalar(turbineArrayProperties.subDict("globalProperties").lookup("timeSimulationStart"));
     timeSimulationEnd = readScalar(turbineArrayProperties.subDict("globalProperties").lookup("timeSimulationEnd"));
     checkPointInterval = readScalar(turbineArrayProperties.subDict("globalProperties").lookup("checkPointInterval"));
+    FASToutputFrequency = turbineArrayProperties.subDict("globalProperties").lookupOrDefault<label>("FASToutputFrequency", 100);
 
     perturb = turbineArrayProperties.subDict("globalProperties").lookupOrDefault<scalar>("perturb",1E-5);
 
@@ -455,19 +498,25 @@ void horizontalAxisWindTurbinesALMOpenFAST::sendInput()
   } else {
     fi.simStart = fast::init;
   }
-  fi.dtFAST = dt/nFASTSubSteps[0]; 
-  fi.nEveryCheckPoint = checkPointInterval ;
+  fi.dtFAST = dt/nFASTSubSteps[0];
+  // OpenFAST >= 4: driver (CFD) time step and frequencies counted in
+  // driver steps. SOWFA's checkPointInterval is in FAST steps.
+  fi.dtDriver = dt;
+  fi.restartFreq =
+      max(1, int(std::ceil(scalar(checkPointInterval)/nFASTSubSteps[0])));
+  fi.outputFreq = FASToutputFrequency;
   fi.tMax = timeSimulationEnd-timeSimulationStart ; 
 //fi.numScInputs = numSuperControllerOutputs ;
 //fi.numScOutputs = numSuperControllerInputs ;
   
   fi.globTurbineData.resize(fi.nTurbinesGlob);
   for (int iTurb=0; iTurb < fi.nTurbinesGlob; iTurb++) {
-    std::vector<double> baseLoc(3);
+    std::vector<float> baseLoc(3);
     baseLoc[0] = baseLocation[iTurb].x();
     baseLoc[1] = baseLocation[iTurb].y();
     baseLoc[2] = baseLocation[iTurb].z();
 
+    // Approximate only (not used by OpenFAST for ExternalInflow runs)
     std::vector<double> hubLoc(3);
     hubLoc[0] = baseLoc[0];
     hubLoc[1] = baseLoc[1];
@@ -480,10 +529,29 @@ void horizontalAxisWindTurbinesALMOpenFAST::sendInput()
     fi.globTurbineData[iTurb].TurbineHubPos = hubLoc ;
     fi.globTurbineData[iTurb].numForcePtsBlade = numBladePoints[iTurb];
     fi.globTurbineData[iTurb].numForcePtsTwr = numTowerPoints[iTurb];   
-    fi.globTurbineData[iTurb].forcePtsBladeDistributionType = bladePointDistType[iTurb];
+    // OpenFAST >= 4: integer node clustering (0 uniform, 1 tip-clustered)
+    fi.globTurbineData[iTurb].nodeClusterType =
+        (bladePointDistType[iTurb] == "uniform" ? 0 : 1);
+    // Actuator-line coupling through ExternalInflow
+    fi.globTurbineData[iTurb].sType = fast::EXTINFLOW;
+    fi.globTurbineData[iTurb].inflowType = 2;
+    // SOWFA projects its own nacelle force: disable OpenFAST's nacelle drag
+    fi.globTurbineData[iTurb].nacelle_cd = 0.0;
+    fi.globTurbineData[iTurb].nacelle_area = 0.0;
+    fi.globTurbineData[iTurb].air_density = 1.0;
   }
 
   FAST->setInputs(fi);
+
+  // OpenFAST allocates turbines round-robin (turbine i -> rank i % nProcs)
+  // while SOWFA assumes turbine i lives on rank i.
+  if (Pstream::nProcs() < numTurbines)
+  {
+      FatalErrorInFunction
+          << "SOWFA-v2412 + OpenFAST needs at least as many MPI ranks ("
+          << Pstream::nProcs() << ") as turbines (" << numTurbines << ")."
+          << exit(FatalError);
+  }
 
   FAST->allocateTurbinesToProcsSimple();
 }
@@ -3910,6 +3978,15 @@ void horizontalAxisWindTurbinesALMOpenFAST::update()
 {
     // Update the time step size.
     dt = runTime_.deltaT().value();
+
+    // OpenFAST is initialised with a fixed driver step
+    if (numTurbines > 0 && dtDriver_ > 0 && mag(dt - dtDriver_) > 1e-9*dtDriver_)
+    {
+        FatalErrorInFunction
+            << "The CFD time step changed from " << dtDriver_ << " to " << dt
+            << ". OpenFAST coupling needs a fixed time step "
+            << "(adjustTimeStep no)." << exit(FatalError);
+    }
 
     // Update the current simulation time.
     time = runTime_.timeName();
